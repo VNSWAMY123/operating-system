@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Learning Journey | Entropy Scheduler</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/learning.css') }}">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="learning-container">
+        <!-- Progress Bar -->
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text">
+                <span id="current-step">1</span> / <span id="total-steps">10</span>
+                <span class="progress-label">LEARNING PROGRESS</span>
+            </div>
+        </div>
+
+        <!-- Story Container -->
+        <div class="story-container" id="story-container">
+            <!-- Steps will be dynamically loaded here -->
+        </div>
+
+        <!-- Navigation -->
+        <div class="navigation">
+            <button id="prev-btn" class="nav-btn" disabled>
+                <span>PREVIOUS</span>
+            </button>
+            <button id="skip-btn" class="nav-btn skip-btn">
+                <span>SKIP TO APP</span>
+            </button>
+            <button id="next-btn" class="nav-btn">
+                <span>NEXT</span>
+            </button>
+        </div>
+
+        <!-- Achievement Popup -->
+        <div id="achievement-popup" class="achievement-popup">
+            <div class="achievement-content">
+                <div class="achievement-icon">★</div>
+                <div class="achievement-text">
+                    <h3 id="achievement-title">Achievement Unlocked!</h3>
+                    <p id="achievement-desc">You've completed a section</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/learning.js') }}"></script>
+</body>
+
+</html>

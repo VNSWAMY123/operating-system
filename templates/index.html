@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Entropy-Based CPU Scheduler | Advanced Simulation Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/os-concepts.css') }}">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <!-- Background Animation -->
+    <div class="bg-animation">
+        <div class="grid-overlay"></div>
+        <canvas id="particle-canvas"></canvas>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <div class="pulse-ring"></div>
+                        <div class="core"></div>
+                    </div>
+                    <div class="title-group">
+                        <h1 class="title">ENTROPY SCHEDULER</h1>
+                        <p class="subtitle">Advanced CPU Resource Management System</p>
+                        <div class="version-badge">v2.0 | Shannon Information Theory</div>
+                    </div>
+                </div>
+                <div class="status-bar">
+                    <div class="status-item">
+                        <span class="status-label">System Status</span>
+                        <span class="status-value active">ONLINE</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Algorithms</span>
+                        <span class="status-value">5 ACTIVE</span>
+                    </div>
+                    <a href="/learn" class="learn-link">
+                        <div class="status-item clickable">
+                            <span class="status-label">New Here?</span>
+                            <span class="status-value learn-text">START LEARNING</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tutorial Overlay -->
+        <div id="tutorial-overlay" class="tutorial-overlay">
+            <div class="tutorial-content">
+                <div class="tutorial-header">
+                    <h2>SYSTEM OVERVIEW</h2>
+                    <button id="close-tutorial" class="close-btn">CLOSE</button>
+                </div>
+                <div class="tutorial-body">
+                    <section class="tutorial-section">
+                        <h3>WHAT IS THIS SYSTEM?</h3>
+                        <p>This is an advanced simulation platform for analyzing CPU scheduling algorithms using
+                            information-theoretic principles. The system implements a novel entropy-based scheduler that
+                            measures process behavior unpredictability using Shannon's entropy formula.</p>
+                    </section>
+
+                    <section class="tutorial-section">
+                        <h3>HOW TO USE</h3>
+                        <ol class="tutorial-steps">
+                            <li><strong>SELECT ALGORITHM:</strong> Choose from 5 scheduling algorithms in the control
+                                panel</li>
+                            <li><strong>CONFIGURE WORKLOAD:</strong> Select workload type and number of processes</li>
+                            <li><strong>RUN SIMULATION:</strong> Execute single algorithm or compare all simultaneously
+                            </li>
+                            <li><strong>ANALYZE RESULTS:</strong> Review metrics, Gantt charts, and entropy analysis
+                            </li>
+                        </ol>
+                    </section>
+
+                    <section class="tutorial-section">
+                        <h3>REAL-WORLD APPLICATIONS</h3>
+                        <div class="applications-grid">
+                            <div class="app-card">
+                                <h4>Operating Systems Research</h4>
+                                <p>Develop and test novel scheduling algorithms for next-generation operating systems
+                                </p>
+                            </div>
+                            <div class="app-card">
+                                <h4>Cloud Computing</h4>
+                                <p>Optimize resource allocation in virtualized environments and container orchestration
+                                </p>
+                            </div>
+                            <div class="app-card">
+                                <h4>Real-Time Systems</h4>
+                                <p>Analyze scheduling behavior for embedded systems and IoT devices</p>
+                            </div>
+                            <div class="app-card">
+                                <h4>Academic Education</h4>
+                                <p>Teach operating system concepts with interactive visualizations</p>
+                            </div>
+                            <div class="app-card">
+                                <h4>Performance Engineering</h4>
+                                <p>Benchmark and compare scheduling strategies for specific workload patterns</p>
+                            </div>
+                            <div class="app-card">
+                                <h4>AI/ML Training</h4>
+                                <p>Optimize GPU scheduling for machine learning workloads</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="tutorial-section">
+                        <h3>WHY ENTROPY-BASED SCHEDULING?</h3>
+                        <ul class="benefits-list">
+                            <li><strong>Adaptive Intelligence:</strong> Dynamically responds to process behavior
+                                patterns</li>
+                            <li><strong>Predictability Analysis:</strong> Quantifies process stability using information
+                                theory</li>
+                            <li><strong>Fair Resource Distribution:</strong> Balances CPU time across diverse workloads
+                            </li>
+                            <li><strong>Novel Approach:</strong> First application of Shannon's entropy to CPU
+                                scheduling</li>
+                            <li><strong>Research Value:</strong> Opens new avenues for intelligent scheduling algorithms
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Control Panel -->
+            <section class="control-panel">
+                <div class="panel-header">
+                    <h2>CONTROL CENTER</h2>
+                    <button id="show-tutorial" class="help-btn">SYSTEM GUIDE</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>ALGORITHM SELECTION</h3>
+                    </div>
+                    <div class="form-group">
+                        <label for="scheduler-select">Active Scheduler</label>
+                        <div class="select-wrapper">
+                            <select id="scheduler-select" class="select-input">
+                                <option value="">INITIALIZING...</option>
+                            </select>
+                        </div>
+                        <p class="help-text" id="scheduler-description"></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="workload-select">Workload Configuration</label>
+                        <div class="select-wrapper">
+                            <select id="workload-select" class="select-input">
+                                <option value="">LOADING...</option>
+                            </select>
+                        </div>
+                        <p class="help-text" id="workload-description"></p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="num-processes">Process Count: <span id="num-value"
+                                class="value-display">8</span></label>
+                        <div class="slider-container">
+                            <input type="range" id="num-processes" min="3" max="15" value="8" class="slider">
+                            <div class="slider-track"></div>
+                        </div>
+                        <div class="range-labels">
+                            <span>3</span>
+                            <span>15</span>
+                        </div>
+                    </div>
+
+                    <div class="button-group">
+                        <button id="run-btn" class="btn btn-primary">
+                            <span class="btn-text">EXECUTE SIMULATION</span>
+                            <span class="btn-glow"></span>
+                        </button>
+                        <button id="compare-btn" class="btn btn-secondary">
+                            <span class="btn-text">COMPARE ALL ALGORITHMS</span>
+                            <span class="btn-glow"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Info Card -->
+                <div class="card info-card">
+                    <div class="card-header">
+                        <h3>ENTROPY THEORY</h3>
+                    </div>
+                    <div class="info-content">
+                        <p class="info-text">
+                            Shannon's entropy quantifies the unpredictability of information in a system:
+                        </p>
+                        <div class="formula-container">
+                            <div class="formula">H(X) = -&Sigma; p(i) &times; log<sub>2</sub>(p(i))</div>
+                        </div>
+                        <div class="entropy-scale">
+                            <div class="scale-item low">
+                                <div class="scale-bar"></div>
+                                <span>LOW ENTROPY</span>
+                                <small>Predictable | High Priority</small>
+                            </div>
+                            <div class="scale-item high">
+                                <div class="scale-bar"></div>
+                                <span>HIGH ENTROPY</span>
+                                <small>Unpredictable | Lower Priority</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="card stats-card">
+                    <div class="card-header">
+                        <h3>SYSTEM CAPABILITIES</h3>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value">5</div>
+                            <div class="stat-label">Algorithms</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">4</div>
+                            <div class="stat-label">Workload Types</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">15</div>
+                            <div class="stat-label">Max Processes</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">∞</div>
+                            <div class="stat-label">Simulations</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Panel -->
+            <section class="results-panel">
+                <!-- Loading State -->
+                <div id="loading-state" class="loading-state">
+                    <div class="loading-animation">
+                        <div class="spinner-ring"></div>
+                        <div class="spinner-ring"></div>
+                        <div class="spinner-ring"></div>
+                    </div>
+                    <p class="loading-text">AWAITING SIMULATION PARAMETERS</p>
+                    <p class="loading-subtext">Configure algorithm and workload, then execute simulation</p>
+                </div>
+
+                <!-- Results Content -->
+                <div id="results-content" class="results-content" style="display: none;">
+                    <!-- Metrics Dashboard -->
+                    <div class="metrics-dashboard">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span class="metric-icon">T<sub>w</sub></span>
+                                <span class="metric-name">AVG WAITING TIME</span>
+                            </div>
+                            <div class="metric-value" id="metric-wait">--</div>
+                            <div class="metric-unit">time units</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span class="metric-icon">T<sub>t</sub></span>
+                                <span class="metric-name">AVG TURNAROUND</span>
+                            </div>
+                            <div class="metric-value" id="metric-tat">--</div>
+                            <div class="metric-unit">time units</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <span class="metric-icon">T<sub>r</sub></span>
+                                <span class="metric-name">AVG RESPONSE</span>
+                            </div>
+                            <div class="metric-value" id="metric-response">--</div>
+                            <div class="metric-unit">time units</div>
+                        </div>
+                        <div class="metric-card highlight">
+                            <div class="metric-header">
+                                <span class="metric-icon">CPU</span>
+                                <span class="metric-name">UTILIZATION</span>
+                            </div>
+                            <div class="metric-value" id="metric-cpu">--</div>
+                            <div class="metric-unit">percent</div>
+                        </div>
+                    </div>
+
+                    <!-- Gantt Chart -->
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <h3>EXECUTION TIMELINE</h3>
+                            <span class="chart-label">Gantt Chart Visualization</span>
+                        </div>
+                        <div class="chart-container">
+                            <img id="gantt-chart" src="" alt="Gantt Chart" class="chart-image">
+                        </div>
+                    </div>
+
+                    <!-- Metrics Chart -->
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <h3>PERFORMANCE ANALYSIS</h3>
+                            <span class="chart-label">Metrics Breakdown</span>
+                        </div>
+                        <div class="chart-container">
+                            <img id="metrics-chart" src="" alt="Metrics Chart" class="chart-image">
+                        </div>
+                    </div>
+
+                    <!-- Process Table -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>PROCESS DIAGNOSTICS</h3>
+                            <span class="chart-label">Detailed Process Metrics</span>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>PROCESS ID</th>
+                                        <th>ARRIVAL</th>
+                                        <th>BURST</th>
+                                        <th>WAITING</th>
+                                        <th>TURNAROUND</th>
+                                        <th>RESPONSE</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="process-table-body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Entropy Analysis -->
+                    <div id="entropy-section" class="card entropy-card" style="display: none;">
+                        <div class="card-header">
+                            <h3>ENTROPY ANALYSIS</h3>
+                            <span class="chart-label">Process Unpredictability Metrics</span>
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>PROCESS</th>
+                                        <th>ENTROPY VALUE</th>
+                                        <th>CLASSIFICATION</th>
+                                        <th>BURST PATTERN</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="entropy-table-body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Comparison Results -->
+                    <div id="comparison-section" class="card" style="display: none;">
+                        <div class="card-header">
+                            <h3>COMPARATIVE ANALYSIS</h3>
+                            <span class="chart-label">Multi-Algorithm Performance</span>
+                        </div>
+                        <div class="chart-container">
+                            <img id="comparison-chart" src="" alt="Comparison Chart" class="chart-image">
+                        </div>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ALGORITHM</th>
+                                        <th>AVG WAIT</th>
+                                        <th>AVG TAT</th>
+                                        <th>AVG RESPONSE</th>
+                                        <th>CPU %</th>
+                                        <th>SWITCHES</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="comparison-table-body">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Floating Help Icon -->
+        <div id="help-float" class="help-float">
+            <div class="help-icon" id="help-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+            </div>
+            <div class="help-tooltip" id="help-tooltip">
+                <div class="tooltip-header">
+                    <h4 id="tooltip-title">How It Works</h4>
+                </div>
+                <div class="tooltip-content" id="tooltip-content">
+                    <p>Click "EXECUTE SIMULATION" to see real-time explanations!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>ENTROPY SCHEDULER v2.0</h4>
+                    <p>Advanced CPU Resource Management | Shannon Information Theory Implementation</p>
+                </div>
+                <div class="footer-section">
+                    <p>Developed for Operating Systems Research & Education</p>
+                    <p class="copyright">2026 | Academic Research Platform</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/os-concepts.js') }}?v={{ cache_bust }}"></script>
+    <script src="{{ url_for('static', filename='js/help.js') }}?v={{ cache_bust }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v={{ cache_bust }}"></script>
+    <script src="{{ url_for('static', filename='js/particles.js') }}?v={{ cache_bust }}"></script>
+</body>
+
+</html>
