@@ -168,6 +168,21 @@
                         <p class="help-text" id="workload-description"></p>
                     </div>
 
+                    <div class="form-group" id="quantum-config-group" style="display: none;">
+                        <label for="time-quantum">Time Quantum: <span id="quantum-value"
+                                class="value-display">4</span></label>
+                        <div class="slider-container">
+                            <input type="range" id="time-quantum" min="1" max="10" value="4" class="slider">
+                            <div class="slider-track"></div>
+                        </div>
+                        <div class="range-labels">
+                            <span>1</span>
+                            <span>10</span>
+                        </div>
+                        <p class="help-text">Controls preemption frequency for Round Robin and Dynamic Entropy modes.
+                        </p>
+                    </div>
+
                     <div class="form-group">
                         <label for="num-processes">Process Count: <span id="num-value"
                                 class="value-display">8</span></label>
@@ -392,41 +407,79 @@
                         </div>
                     </div>
                 </div>
-            </section>
-        </main>
 
-        <!-- Floating Help Icon -->
-        <div id="help-float" class="help-float">
-            <div class="help-icon" id="help-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                    <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
+                <!-- Overall Time Cost (New Feature) -->
+                <div id="time-cost-section" class="card" style="display: none;">
+                    <div class="card-header">
+                        <h3>OVERALL TIME COST ANALYSIS</h3>
+                        <span class="chart-label">Efficiency & Balance Metrics</span>
+                    </div>
+
+                    <!-- Cost Summary -->
+                    <div class="cost-summary"
+                        style="padding: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; margin-bottom: 20px; text-align: center;">
+                        <h4 style="margin: 0 0 10px 0; color: var(--text-dim);">MOST BALANCED ALGORITHM (Lowest Cost)
+                        </h4>
+                        <div id="best-cost-algo" style="font-size: 1.5rem; font-weight: bold; color: var(--success);">--
+                        </div>
+                        <div style="font-size: 0.9rem; margin-top: 5px;">Overall Cost: <span
+                                id="best-cost-value">0</span></div>
+                    </div>
+
+                    <div class="chart-container">
+                        <img id="time-cost-chart" src="" alt="Time Cost Chart" class="chart-image">
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ALGORITHM</th>
+                                    <th>OVERALL COST</th>
+                                    <th>AVG WAIT</th>
+                                    <th>AVG TAT</th>
+                                    <th>AVG RESPONSE</th>
+                                </tr>
+                            </thead>
+                            <tbody id="time-cost-table-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+    </div>
+
+    <!-- Floating Help Icon -->
+    <div id="help-float" class="help-float">
+        <div class="help-icon" id="help-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+        </div>
+        <div class="help-tooltip" id="help-tooltip">
+            <div class="tooltip-header">
+                <h4 id="tooltip-title">How It Works</h4>
             </div>
-            <div class="help-tooltip" id="help-tooltip">
-                <div class="tooltip-header">
-                    <h4 id="tooltip-title">How It Works</h4>
-                </div>
-                <div class="tooltip-content" id="tooltip-content">
-                    <p>Click "EXECUTE SIMULATION" to see real-time explanations!</p>
-                </div>
+            <div class="tooltip-content" id="tooltip-content">
+                <p>Click "EXECUTE SIMULATION" to see real-time explanations!</p>
             </div>
         </div>
+    </div>
 
-        <!-- Footer -->
-        <footer class="footer">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h4>ENTROPY SCHEDULER v2.0</h4>
-                    <p>Advanced CPU Resource Management | Shannon Information Theory Implementation</p>
-                </div>
-                <div class="footer-section">
-                    <p>Developed for Operating Systems Research & Education</p>
-                    <p class="copyright">2026 | Academic Research Platform</p>
-                </div>
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>ENTROPY SCHEDULER v2.0</h4>
+                <p>Advanced CPU Resource Management | Shannon Information Theory Implementation</p>
             </div>
-        </footer>
+            <div class="footer-section">
+                <p>Developed for Operating Systems Research & Education</p>
+                <p class="copyright">2026 | Academic Research Platform</p>
+            </div>
+        </div>
+    </footer>
     </div>
 
     <script src="{{ url_for('static', filename='js/os-concepts.js') }}?v={{ cache_bust }}"></script>

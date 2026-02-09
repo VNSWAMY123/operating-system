@@ -8,6 +8,8 @@ import json
 import io
 import base64
 import matplotlib
+import statistics
+import numpy as np
 matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -53,7 +55,9 @@ def learn():
 def get_schedulers():
     """Get list of available schedulers."""
     schedulers = [
-        {'id': 'entropy', 'name': 'Entropy-Based', 'description': 'Novel scheduler using Shannon\'s entropy'},
+        {'id': 'entropy_dynamic', 'name': 'Entropy (Dynamic)', 'description': 'Original behavior with time quantum and learning'},
+        {'id': 'entropy_non_preemptive', 'name': 'Entropy (Non-preemptive)', 'description': 'Static priority, runs until completion'},
+        {'id': 'entropy_preemptive', 'name': 'Entropy (Preemptive)', 'description': 'Static priority, preemption on arrival of higher priority'},
         {'id': 'fcfs', 'name': 'FCFS', 'description': 'First Come First Serve'},
         {'id': 'sjf', 'name': 'SJF', 'description': 'Shortest Job First'},
         {'id': 'rr', 'name': 'Round Robin', 'description': 'Time-sliced scheduling'},
@@ -81,8 +85,8 @@ def simulate():
         data = request.json
         
         # Validate inputs
-        scheduler_id = data.get('scheduler', 'entropy')
-        valid_schedulers = ['entropy', 'fcfs', 'sjf', 'rr', 'priority']
+        scheduler_id = data.get('scheduler', 'entropy_dynamic')
+        valid_schedulers = ['entropy', 'entropy_dynamic', 'entropy_non_preemptive', 'entropy_preemptive', 'fcfs', 'sjf', 'rr', 'priority']
         if scheduler_id not in valid_schedulers:
             return jsonify({'error': f'Invalid scheduler. Must be one of: {", ".join(valid_schedulers)}'}), 400
         
@@ -94,6 +98,10 @@ def simulate():
         num_processes = data.get('num_processes', 8)
         if not isinstance(num_processes, int) or not (1 <= num_processes <= 20):
             return jsonify({'error': 'Number of processes must be an integer between 1 and 20'}), 400
+        
+        time_quantum = data.get('time_quantum', 4)
+        if not isinstance(time_quantum, int) or not (1 <= time_quantum <= 10):
+            return jsonify({'error': 'Time quantum must be an integer between 1 and 10'}), 400
         
         # Generate workload
         if workload_id == 'stable':
@@ -110,14 +118,18 @@ def simulate():
             return jsonify({'error': 'Failed to generate processes'}), 500
         
         # Create scheduler
-        if scheduler_id == 'entropy':
-            scheduler = EntropyScheduler(window_size=10, time_quantum=4, entropy_weight=0.7)
+        if scheduler_id == 'entropy' or scheduler_id == 'entropy_dynamic':
+            scheduler = EntropyScheduler(window_size=10, time_quantum=time_quantum, entropy_weight=0.7, mode='dynamic')
+        elif scheduler_id == 'entropy_non_preemptive':
+            scheduler = EntropyScheduler(window_size=10, entropy_weight=0.7, mode='non-preemptive')
+        elif scheduler_id == 'entropy_preemptive':
+            scheduler = EntropyScheduler(window_size=10, entropy_weight=0.7, mode='preemptive')
         elif scheduler_id == 'fcfs':
             scheduler = FCFSScheduler()
         elif scheduler_id == 'sjf':
             scheduler = SJFScheduler()
         elif scheduler_id == 'rr':
-            scheduler = RoundRobinScheduler(time_quantum=4)
+            scheduler = RoundRobinScheduler(time_quantum=time_quantum)
         else:
             scheduler = PriorityScheduler()
         
@@ -132,17 +144,19 @@ def simulate():
         
         # Calculate entropy for processes if entropy scheduler
         entropy_data = []
-        if scheduler_id == 'entropy':
+        if 'entropy' in scheduler_id:
             calc = EntropyCalculator()
             for p in sorted(completed, key=lambda x: x.pid):
-                if p.burst_history:
-                    entropy = calc.calculate_normalized_entropy(p.burst_history)
+                # For non-dynamic modes, entropy is calculated once using all bursts
+                # We can show the same entropy here
+                if p.burst_history or (hasattr(p, 'entropy') and p.entropy > 0):
+                    entropy = p.entropy
                     category = calc.get_entropy_category(entropy)
                     entropy_data.append({
                         'pid': p.pid,
                         'entropy': round(entropy, 4),
                         'category': category,
-                        'bursts': p.burst_history
+                        'bursts': p.burst_history if p.burst_history else p.burst_times
                     })
         
         # Prepare process data
@@ -209,7 +223,9 @@ def compare():
         
         # Run all schedulers
         schedulers = {
-            'Entropy-Based': EntropyScheduler(window_size=10, time_quantum=4, entropy_weight=0.7),
+            'Entropy (Dynamic)': EntropyScheduler(window_size=10, time_quantum=4, entropy_weight=0.7, mode='dynamic'),
+            'Entropy (Non-preemptive)': EntropyScheduler(window_size=10, entropy_weight=0.7, mode='non-preemptive'),
+            'Entropy (Preemptive)': EntropyScheduler(window_size=10, entropy_weight=0.7, mode='preemptive'),
             'FCFS': FCFSScheduler(),
             'SJF': SJFScheduler(),
             'Round Robin': RoundRobinScheduler(time_quantum=4),
@@ -219,6 +235,7 @@ def compare():
         results = {}
         for name, scheduler in schedulers.items():
             metrics = scheduler.schedule(processes)
+            
             results[name] = {
                 'avg_waiting_time': round(metrics['avg_waiting_time'], 2),
                 'avg_turnaround_time': round(metrics['avg_turnaround_time'], 2),
@@ -227,12 +244,19 @@ def compare():
                 'context_switches': metrics['context_switches']
             }
         
+        # Calculate Overall Time Cost for all schedulers
+        results = calculate_overall_time_cost(results)
+        
         # Generate comparison chart
         comparison_chart = generate_comparison_chart(results)
         
+        # Generate time cost chart
+        time_cost_chart = generate_time_cost_chart(results)
+        
         return jsonify({
             'results': results,
-            'comparison_chart': comparison_chart
+            'comparison_chart': comparison_chart,
+            'time_cost_chart': time_cost_chart
         })
 
     except ValueError as e:
@@ -339,6 +363,95 @@ def generate_metrics_chart(metrics, scheduler_name):
     return f'data:image/png;base64,{img_base64}'
 
 
+def calculate_overall_time_cost(results):
+    """
+    Calculate Overall Time Cost for each scheduler using Min-Max Normalization.
+    
+    Formula:
+    1. Normalize AWT, ATAT, ART across all schedulers:
+       X_norm = (X - X_min) / (X_max - X_min)
+    2. Overall Cost = (AWT_norm + ATAT_norm + ART_norm) / 3
+    
+    Lower is better.
+    """
+    if not results:
+        return results
+
+    schedulers = list(results.keys())
+    
+    # Extract raw metrics
+    awt_values = [results[s]['avg_waiting_time'] for s in schedulers]
+    atat_values = [results[s]['avg_turnaround_time'] for s in schedulers]
+    art_values = [results[s]['avg_response_time'] for s in schedulers]
+    
+    # helper for min-max normalization
+    def get_norm(val, min_val, max_val):
+        if max_val == min_val:
+            return 0.0
+        return (val - min_val) / (max_val - min_val)
+
+    min_awt, max_awt = min(awt_values), max(awt_values)
+    min_atat, max_atat = min(atat_values), max(atat_values)
+    min_art, max_art = min(art_values), max(art_values)
+    
+    for s in schedulers:
+        metrics = results[s]
+        
+        norm_awt = get_norm(metrics['avg_waiting_time'], min_awt, max_awt)
+        norm_atat = get_norm(metrics['avg_turnaround_time'], min_atat, max_atat)
+        norm_art = get_norm(metrics['avg_response_time'], min_art, max_art)
+        
+        overall_cost = (norm_awt + norm_atat + norm_art) / 3.0
+        
+        # Store in results
+        results[s]['overall_time_cost'] = round(overall_cost, 4)
+        results[s]['normalized_metrics'] = {
+            'awt': round(norm_awt, 2),
+            'atat': round(norm_atat, 2),
+            'art': round(norm_art, 2)
+        }
+    
+    return results
+
+
+def generate_time_cost_chart(results):
+    """
+    Generate a bar chart comparing Overall Time Cost.
+    Lower is better.
+    """
+    keys = list(results.keys())
+    values = [results[k]['overall_time_cost'] for k in keys]
+    
+    fig, ax = plt.subplots(figsize=(10, 6))
+    
+    # Color mapping: Lower value (better) = Green, Higher (worse) = Red
+    # Normalize values for color map
+    norm = plt.Normalize(min(values), max(values))
+    colors = plt.cm.RdYlGn_r(norm(values)) # Red-Yellow-Green reversed (Low=Green)
+    
+    bars = ax.bar(keys, values, color=colors, edgecolor='black', linewidth=1.5, alpha=0.8)
+    
+    for bar in bars:
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height,
+               f'{height:.2f}',
+               ha='center', va='bottom', fontsize=10, fontweight='bold')
+    
+    ax.set_ylabel('Overall Time Cost (Normalized 0-1)', fontsize=12, fontweight='bold')
+    ax.set_title('Overall Time Cost Analysis (Lower is Better)', fontsize=14, fontweight='bold')
+    ax.grid(True, axis='y', alpha=0.3)
+    
+    plt.tight_layout()
+    
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', dpi=150, bbox_inches='tight')
+    buf.seek(0)
+    img_base64 = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    
+    return f'data:image/png;base64,{img_base64}'
+
+
 def generate_comparison_chart(results):
     """Generate comparison chart for all schedulers."""
     fig, axes = plt.subplots(2, 2, figsize=(12, 8))
@@ -380,10 +493,10 @@ def generate_comparison_chart(results):
 
 if __name__ == '__main__':
     print("\n" + "="*70)
-    print("🚀 Starting Entropy-Based CPU Scheduler Web Application")
+    print("Starting Entropy-Based CPU Scheduler Web Application")
     print("="*70)
-    print("\n📱 Open your browser and navigate to: http://localhost:5001")
-    print("\n💡 Features:")
+    print("\nOpen your browser and navigate to: http://localhost:5001")
+    print("\nFeatures:")
     print("   - Select different scheduling algorithms")
     print("   - Choose workload types")
     print("   - View real-time Gantt charts")

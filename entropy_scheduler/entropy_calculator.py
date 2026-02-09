@@ -14,13 +14,13 @@ class EntropyCalculator:
     where p(i) is the probability of each unique burst value.
     """
     
-    def __init__(self, window_size=10, discretization_bins=5):
+    def __init__(self, window_size=10, discretization_bins=10):
         """
         Initialize entropy calculator.
         
         Args:
             window_size (int): Number of recent bursts to consider (default: 10)
-            discretization_bins (int): Number of bins for discretizing continuous burst values (default: 5)
+            discretization_bins (int): Number of bins for discretization (default: 10)
         """
         self.window_size = window_size
         self.discretization_bins = discretization_bins
@@ -58,26 +58,24 @@ class EntropyCalculator:
     
     def _discretize_bursts(self, bursts):
         """
-        Discretize continuous burst values into bins.
-        
-        This helps in calculating meaningful probabilities for entropy.
-        
-        Args:
-            bursts (list): List of burst times
-            
-        Returns:
-            list: Discretized burst values
+        Discretize burst values into bins or use raw values for small integer ranges.
         """
         if not bursts:
             return []
         
         bursts_array = np.array(bursts)
         
-        # If all bursts are the same, return them as-is
+        # If all bursts are the same, return they as-is
         if np.std(bursts_array) == 0:
             return [bursts[0]] * len(bursts)
         
-        # Create bins based on the range of burst values
+        unique_values = np.unique(bursts_array)
+        # If the number of unique integer values is small, use them directly as symbols
+        # to avoid binning artifacts for small ranges (like 8-12ms)
+        if len(unique_values) <= self.discretization_bins and all(float(x).is_integer() for x in bursts_array):
+            return bursts_array.tolist()
+            
+        # Otherwise, create bins based on the range of burst values
         min_burst = np.min(bursts_array)
         max_burst = np.max(bursts_array)
         
@@ -91,36 +89,27 @@ class EntropyCalculator:
     
     def calculate_normalized_entropy(self, burst_history):
         """
-        Calculate normalized entropy (0 to 1 scale).
-        
-        Args:
-            burst_history (list): List of completed CPU burst times
-            
-        Returns:
-            float: Normalized entropy value (0 = perfectly predictable, 1 = maximum randomness)
+        Calculate normalized entropy (0 to 1 scale) relative to max possible uncertainty.
         """
+        if not burst_history or len(burst_history) < 2:
+            return 1.0
+            
         entropy = self.calculate_entropy(burst_history)
         
-        # Maximum possible entropy for our discretization
-        max_entropy = np.log2(self.discretization_bins)
+        # Normalize relative to the maximum possible entropy for the current sample size
+        recent_bursts = burst_history[-self.window_size:]
+        num_samples = len(recent_bursts)
         
-        # Normalize to 0-1 range
-        if max_entropy > 0:
-            normalized = entropy / max_entropy
-        else:
-            normalized = 0.0
+        # Max entropy for N samples is log2(N)
+        max_possible_unique = min(self.discretization_bins, num_samples)
+        max_entropy = np.log2(max_possible_unique) if max_possible_unique > 1 else 1.0
         
-        return min(normalized, 1.0)  # Ensure it doesn't exceed 1.0
+        normalized = entropy / max_entropy if max_entropy > 0 else 0.0
+        return min(normalized, 1.0)
     
     def get_entropy_category(self, entropy):
         """
-        Categorize entropy into descriptive labels.
-        
-        Args:
-            entropy (float): Entropy value
-            
-        Returns:
-            str: Category label
+        Categorize entropy into user-provided categories.
         """
         if entropy < 0.3:
             return "Very Stable"
@@ -128,10 +117,8 @@ class EntropyCalculator:
             return "Stable"
         elif entropy < 0.8:
             return "Moderate"
-        elif entropy < 0.95:
-            return "Unpredictable"
         else:
-            return "Highly Unpredictable"
+            return "Chaotic"
     
     def calculate_variance(self, burst_history):
         """

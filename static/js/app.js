@@ -94,6 +94,13 @@ function setupEventListeners() {
         valueDisplay.textContent = e.target.value;
     });
 
+    // Time quantum slider
+    const quantumSlider = document.getElementById('time-quantum');
+    const quantumValueDisplay = document.getElementById('quantum-value');
+    quantumSlider.addEventListener('input', (e) => {
+        quantumValueDisplay.textContent = e.target.value;
+    });
+
     // Run simulation button
     document.getElementById('run-btn').addEventListener('click', runSimulation);
 
@@ -113,6 +120,14 @@ function updateSchedulerDescription() {
 
     if (scheduler) {
         desc.textContent = scheduler.description;
+
+        // Show/hide time quantum config
+        const quantumGroup = document.getElementById('quantum-config-group');
+        if (schedulerId === 'rr' || schedulerId === 'entropy_dynamic' || schedulerId === 'entropy') {
+            quantumGroup.style.display = 'block';
+        } else {
+            quantumGroup.style.display = 'none';
+        }
 
         // Update help system - pass scheduler ID explicitly
         if (window.helpSystem) {
@@ -165,7 +180,8 @@ async function runSimulation() {
             body: JSON.stringify({
                 scheduler: schedulerId,
                 workload: workloadId,
-                num_processes: numProcesses
+                num_processes: numProcesses,
+                time_quantum: parseInt(document.getElementById('time-quantum').value)
             })
         });
 
@@ -241,7 +257,8 @@ function displayResults(data, schedulerId) {
 
     // Show entropy section if entropy scheduler
     const entropySection = document.getElementById('entropy-section');
-    if (schedulerId === 'entropy' && data.entropy_data && data.entropy_data.length > 0) {
+    const isEntropy = schedulerId === 'entropy' || schedulerId.startsWith('entropy_');
+    if (isEntropy && data.entropy_data && data.entropy_data.length > 0) {
         entropySection.style.display = 'block';
         const entropyTbody = document.getElementById('entropy-table-body');
         entropyTbody.innerHTML = data.entropy_data.map(e => `
@@ -291,6 +308,47 @@ function displayComparison(data) {
             <td>${metrics.context_switches}</td>
         </tr>
     `).join('');
+
+    // --- OVERALL TIME COST SECTION ---
+    const timeCostSection = document.getElementById('time-cost-section');
+    if (data.time_cost_chart) {
+        timeCostSection.style.display = 'block';
+
+        // Update chart
+        document.getElementById('time-cost-chart').src = data.time_cost_chart;
+
+        // Update table and find best (lowest cost)
+        const timeCostBody = document.getElementById('time-cost-table-body');
+        let minCost = Infinity;
+        let bestAlgo = '';
+
+        // Sort by cost ASCENDING (Lower is better)
+        const costEntries = Object.entries(data.results)
+            .map(([name, m]) => ({ name, ...m }))
+            .sort((a, b) => a.overall_time_cost - b.overall_time_cost);
+
+        timeCostBody.innerHTML = costEntries.map(s => {
+            if (s.overall_time_cost < minCost) {
+                minCost = s.overall_time_cost;
+                bestAlgo = s.name;
+            }
+            return `
+            <tr>
+                <td><strong>${s.name}</strong></td>
+                <td><strong style="color: var(--primary)">${s.overall_time_cost}</strong></td>
+                <td>${s.avg_waiting_time}</td>
+                <td>${s.avg_turnaround_time}</td>
+                <td>${s.avg_response_time}</td>
+            </tr>
+            `;
+        }).join('');
+
+        // Update summary
+        document.getElementById('best-cost-algo').textContent = bestAlgo;
+        document.getElementById('best-cost-value').textContent = minCost;
+    } else {
+        timeCostSection.style.display = 'none';
+    }
 
     // Scroll to results
     comparisonSection.scrollIntoView({ behavior: 'smooth', block: 'start' });

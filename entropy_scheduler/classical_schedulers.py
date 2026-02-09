@@ -42,8 +42,7 @@ class FCFSScheduler:
             
             # Execute process
             process.start_time = self.current_time
-            process.response_time = self.current_time - process.arrival_time
-            process.waiting_time = self.current_time - process.arrival_time
+            process.response_time = max(0, self.current_time - process.arrival_time)
             
             exec_time = process.total_burst_time
             self.gantt_chart.append({
@@ -55,7 +54,8 @@ class FCFSScheduler:
             
             self.current_time += exec_time
             process.completion_time = self.current_time
-            process.turnaround_time = process.completion_time - process.arrival_time
+            process.turnaround_time = max(0, process.completion_time - process.arrival_time)
+            process.waiting_time = max(0, process.turnaround_time - process.total_burst_time)
             
             self.completed_processes.append(process)
             self.context_switches += 1
@@ -124,8 +124,7 @@ class SJFScheduler:
                 process = ready_queue.pop(0)
                 
                 process.start_time = self.current_time
-                process.response_time = self.current_time - process.arrival_time
-                process.waiting_time = self.current_time - process.arrival_time
+                process.response_time = max(0, self.current_time - process.arrival_time)
                 
                 exec_time = process.total_burst_time
                 self.gantt_chart.append({
@@ -137,7 +136,8 @@ class SJFScheduler:
                 
                 self.current_time += exec_time
                 process.completion_time = self.current_time
-                process.turnaround_time = process.completion_time - process.arrival_time
+                process.turnaround_time = max(0, process.completion_time - process.arrival_time)
+                process.waiting_time = max(0, process.turnaround_time - process.total_burst_time)
                 
                 self.completed_processes.append(process)
                 self.context_switches += 1
@@ -219,9 +219,10 @@ class RoundRobinScheduler:
                 
                 if process.start_time == -1:
                     process.start_time = self.current_time
-                    process.response_time = self.current_time - process.arrival_time
+                    process.response_time = max(0, self.current_time - process.arrival_time)
                 
-                exec_time = min(self.time_quantum, process.remaining_time)
+                # Use process.execute to handle multi-burst logic correctly
+                exec_time = process.execute(self.time_quantum)
                 
                 self.gantt_chart.append({
                     'process': process.pid,
@@ -231,18 +232,17 @@ class RoundRobinScheduler:
                 })
                 
                 self.current_time += exec_time
-                process.remaining_time -= exec_time
                 
-                # Add newly arrived processes
+                # Add newly arrived processes during the execution time
                 while waiting and waiting[0].arrival_time <= self.current_time:
                     ready_queue.append(waiting.pop(0))
                 
-                if process.remaining_time > 0:
+                if not process.is_completed:
                     ready_queue.append(process)
                 else:
                     process.completion_time = self.current_time
-                    process.turnaround_time = process.completion_time - process.arrival_time
-                    process.waiting_time = process.turnaround_time - process.total_burst_time
+                    process.turnaround_time = max(0, process.completion_time - process.arrival_time)
+                    process.waiting_time = max(0, process.turnaround_time - process.total_burst_time)
                     self.completed_processes.append(process)
                 
                 self.context_switches += 1
@@ -322,8 +322,7 @@ class PriorityScheduler:
                 process = ready_queue.pop(0)
                 
                 process.start_time = self.current_time
-                process.response_time = self.current_time - process.arrival_time
-                process.waiting_time = self.current_time - process.arrival_time
+                process.response_time = max(0, self.current_time - process.arrival_time)
                 
                 exec_time = process.total_burst_time
                 self.gantt_chart.append({
@@ -335,7 +334,8 @@ class PriorityScheduler:
                 
                 self.current_time += exec_time
                 process.completion_time = self.current_time
-                process.turnaround_time = process.completion_time - process.arrival_time
+                process.turnaround_time = max(0, process.completion_time - process.arrival_time)
+                process.waiting_time = max(0, process.turnaround_time - process.total_burst_time)
                 
                 self.completed_processes.append(process)
                 self.context_switches += 1

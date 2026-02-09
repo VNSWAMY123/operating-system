@@ -26,6 +26,8 @@ def run_simulation(workload_type='mixed', num_processes=10, visualize=True):
         workload_type (str): Type of workload ('stable', 'bursty', 'mixed')
         num_processes (int): Number of processes
         visualize (bool): Whether to generate visualizations
+        entropy_mode (str): Mode for Entropy-Based scheduler ('dynamic', 'non-preemptive', 'preemptive')
+        time_quantum (int): Time quantum for preemption (default 4)
     """
     print(f"\n{'='*70}")
     print(f"ENTROPY-BASED CPU SCHEDULING SIMULATION")
@@ -50,10 +52,10 @@ def run_simulation(workload_type='mixed', num_processes=10, visualize=True):
     
     # Initialize schedulers
     schedulers = {
-        'Entropy-Based': EntropyScheduler(window_size=10, time_quantum=4, entropy_weight=0.7),
+        f'Entropy ({entropy_mode})': EntropyScheduler(window_size=10, time_quantum=time_quantum, entropy_weight=0.7, mode=entropy_mode),
         'FCFS': FCFSScheduler(),
         'SJF': SJFScheduler(),
-        'Round Robin': RoundRobinScheduler(time_quantum=4),
+        'Round Robin': RoundRobinScheduler(time_quantum=time_quantum),
         'Priority': PriorityScheduler()
     }
     
@@ -92,14 +94,15 @@ def run_simulation(workload_type='mixed', num_processes=10, visualize=True):
     print(f"{'='*70}\n")
     
     # Calculate improvements
-    entropy_metrics = results['Entropy-Based']['metrics']
+    entropy_name = f'Entropy ({entropy_mode})'
+    entropy_metrics = results[entropy_name]['metrics']
     
     print(f"\n{'='*70}")
-    print("ENTROPY-BASED SCHEDULER IMPROVEMENTS")
+    print(f"{entropy_name.upper()} IMPROVEMENTS")
     print(f"{'='*70}\n")
     
     for name, data in results.items():
-        if name == 'Entropy-Based':
+        if name == entropy_name:
             continue
         
         m = data['metrics']
@@ -202,10 +205,15 @@ Examples:
                        help='Number of processes to generate')
     parser.add_argument('--no-visualize', action='store_true',
                        help='Disable visualization')
+    parser.add_argument('--entropy-mode', type=str, default='dynamic',
+                       choices=['dynamic', 'non-preemptive', 'preemptive'],
+                       help='Mode for Entropy-Based scheduler')
     parser.add_argument('--example', action='store_true',
                        help='Run custom example demonstrating entropy')
     parser.add_argument('--seed', type=int, default=None,
                        help='Random seed for reproducibility')
+    parser.add_argument('--quantum', type=int, default=4,
+                       help='Time quantum for Round Robin and Dynamic Entropy (1-10)')
     
     args = parser.parse_args()
     
@@ -220,7 +228,9 @@ Examples:
         run_simulation(
             workload_type=args.workload,
             num_processes=args.processes,
-            visualize=not args.no_visualize
+            visualize=not args.no_visualize,
+            entropy_mode=args.entropy_mode,
+            time_quantum=args.quantum
         )
 
 
